@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>平台用工任务驾驶舱</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --primary-light: #eff6ff;
+      --primary-dark: #1d4ed8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.06);
+      --shadow: 0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.06);
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ===== FILTER BAR ===== */
+    .filter-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 1px solid var(--gray-200);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-label {
+      font-size: 12px;
+      color: var(--gray-500);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .filter-select {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--gray-700);
+      background: #fff;
+      cursor: pointer;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      min-width: 130px;
+    }
+    .filter-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+    }
+    .filter-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--gray-200);
+      margin: 0 4px;
+    }
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .btn {
+      height: 32px;
+      padding: 0 14px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      cursor: pointer;
+      background: #fff;
+      color: var(--gray-700);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--gray-50); border-color: var(--gray-300); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+    .filter-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1px solid #bfdbfe;
+      border-radius: 100px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .filter-tag:hover { background: #dbeafe; }
+    .filter-tag .tag-remove { color: var(--primary); font-size: 10px; }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+      padding: 20px 24px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* ===== METRIC CARDS ===== */
+    .metric-section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gray-700);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+    .metric-section-title .icon { font-size: 16px; }
+    .metric-section-title .tag {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--gray-400);
+      background: var(--gray-100);
+      padding: 1px 7px;
+      border-radius: 100px;
+      border: 1px solid var(--gray-200);
+    }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .metric-card {
+      background: #fff;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: transparent;
+      transition: background .2s;
+    }
+    .metric-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .metric-card.selected {
+      border-color: var(--primary);
+      background: #f8faff;
+      box-shadow: 0 0 0 3px rgba(59,130,246,.15), var(--shadow-md);
+    }
+    .metric-card.selected::before { background: var(--primary); }
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .metric-name {
+      font-size: 13px;
+      color: var(--gray-500);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .metric-anomaly {
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .metric-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--gray-900);
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+    .metric-value .unit {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--gray-400);
+      margin-left: 3px;
+    }
+    .metric-footer {
+      display: flex;
+      gap: 12px;
+    }
+    .metric-change {
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .metric-change.up { color: var(--success); }
+    .metric-change.down { color: var(--danger); }
+    .metric-drill-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      font-size: 11px;
+      color: var(--primary);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .metric-card:hover .metric-drill-btn,
+    .metric-card.selected .metric-drill-btn { opacity: 1; }
+
+    /* ===== DRILL PANEL ===== */
+    .drill-panel {
+      background: #fff;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 24px;
+      transition: all .3s;
+      box-shadow: var(--shadow-sm);
+    }
+    .drill-panel.empty {
+      padding: 40px;
+      text-align: center;
+      color: var(--gray-400);
+    }
+    .drill-panel.empty i { font-size: 32px; margin-bottom: 12px; display: block; }
+    .drill-panel-header {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--gray-50);
+    }
+    .drill-metric-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-800);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .drill-metric-label .caliber-tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .caliber-gongri { background: #fef3c7; color: #92400e; }
+    .caliber-chuangri { background: #dbeafe; color: #1e40af; }
+    .drill-header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: auto;
+    }
+    .drill-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--gray-600);
+    }
+    .drill-ctrl select {
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      background: #fff;
+      cursor: pointer;
+      outline: none;
+    }
+    .toggle-switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      cursor: pointer;
+    }
+    .toggle-switch input { display: none; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--gray-300);
+      border-radius: 100px;
+      transition: .2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      left: 3px; top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    }
+    .toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(16px); }
+    .drill-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--gray-100);
+      padding: 0 20px;
+      background: #fff;
+      overflow-x: auto;
+    }
+    .drill-tab {
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--gray-500);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all .15s;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .drill-tab:hover { color: var(--gray-700); }
+    .drill-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+    .drill-tab i { font-size: 12px; }
+    .drill-body {
+      padding: 20px;
+      min-height: 300px;
+    }
+    .drill-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 16px;
+    }
+    .drill-table th {
+      background: var(--gray-50);
+      color: var(--gray-500);
+      font-weight: 500;
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--gray-100);
+      font-size: 12px;
+    }
+    .drill-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--gray-100);
+      color: var(--gray-700);
+    }
+    .drill-table tr:last-child td { border-bottom: none; }
+    .drill-table tr:hover td { background: var(--gray-50); }
+    .spike-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      padding: 1px 6px;
+      background: #fee2e2;
+      color: var(--danger);
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .anomaly-val { color: var(--danger) !important; font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .badge-success { background: #d1fae5; color: #065f46; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .drill-btn-sm {
+      padding: 2px 8px;
+      font-size: 11px;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .drill-btn-sm:hover { background: var(--primary); color: #fff; }
+    .section-hint {
+      background: #fef9c3;
+      border: 1px solid #fde047;
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #854d0e;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ===== DATE SLICE MODAL ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 900px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,.15);
+    }
+    .modal-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+    .modal-title .date-tag {
+      font-size: 12px;
+      background: var(--primary);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+      font-weight: 500;
+    }
+    .modal-close {
+      width: 32px; height: 32px;
+      border: none;
+      background: var(--gray-100);
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      color: var(--gray-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .15s;
+    }
+    .modal-close:hover { background: var(--gray-200); color: var(--gray-700); }
+    .modal-body { padding: 20px 24px; }
+    .modal-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .modal-tab {
+      padding: 6px 14px;
+      font-size: 13px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      background: #fff;
+      color: var(--gray-600);
+      transition: all .15s;
+    }
+    .modal-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .slice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .slice-card {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+    .slice-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .slice-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 12px;
+    }
+    .slice-item-name { color: var(--gray-600); }
+    .slice-item-right { display: flex; align-items: center; gap: 6px; }
+    .slice-val { font-weight: 600; color: var(--gray-800); }
+    .slice-dev {
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+    .slice-dev.pos { background: #fee2e2; color: var(--danger); }
+    .slice-dev.neg { background: #d1fae5; color: var(--success); }
+    .slice-dev.neutral { background: var(--gray-100); color: var(--gray-500); }
+    .anomaly-row td { background: #fff5f5 !important; }
+    .chart-container {
+      width: 100%;
+      height: 280px;
+      margin: 12px 0;
+    }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--gray-800);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+    .toast.show { display: flex; }
+
+    /* ===== CHART TOOLBAR ===== */
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .chart-type-btns {
+      display: flex;
+      gap: 4px;
+    }
+    .chart-type-btn {
+      padding: 3px 10px;
+      font-size: 12px;
+      border: 1px solid var(--gray-200);
+      background: #fff;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--gray-500);
+      transition: all .15s;
+    }
+    .chart-type-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== FILTER BAR ===== -->
+<div class="filter-bar" id="filterBar">
+  <div class="filter-group">
+    <span class="filter-label">时间段</span>
+    <select class="filter-select" id="f-time" onchange="onFilterChange()">
+      <option value="today">今日</option>
+      <option value="yesterday">昨日</option>
+      <option value="7d" selected>近7日</option>
+      <option value="15d">近15日</option>
+      <option value="30d">近30日</option>
+      <option value="custom">自定义</option>
+    </select>
+    <input type="date" class="filter-select" id="f-dateFrom" style="display:none; min-width:120px;" onchange="applyFilter()">
+    <input type="date" class="filter-select" id="f-dateTo" style="display:none; min-width:120px;" onchange="applyFilter()">
+  </div>
+  <div class="filter-sep"></div>
+  <div class="filter-group">
+    <span class="filter-label">城市</span>
+    <select class="filter-select" id="f-city" onchange="onFilterChange()">
+      <option value="all">全部城市</option>
+      <option value="北京">北京</option>
+      <option value="上海">上海</option>
+      <option value="广州">广州</option>
+      <option value="深圳">深圳</option>
+      <option value="成都">成都</option>
+      <option value="杭州">杭州</option>
+    </select>
+  </div>
+  <div class="filter-sep"></div>
+  <div class="filter-group">
+    <span class="filter-label">任务类型</span>
+    <select class="filter-select" id="f-task-type" onchange="onFilterChange()">
+      <option value="all">全部类型</option>
+      <option value="1人班">1人班</option>
+      <option value="2人班">2人班</option>
+      <option value="团队班">团队班</option>
+    </select>
+  </div>
+  <div class="filter-sep"></div>
+  <div class="filter-group">
+    <span class="filter-label">渠道来源</span>
+    <select class="filter-select" id="f-channel" onchange="onFilterChange()">
+      <option value="all">全部渠道</option>
+      <option value="APP">APP</option>
+      <option value="微信小程序">微信小程序</option>
+      <option value="H5">H5</option>
+      <option value="官网">官网</option>
+      <option value="线下推广">线下推广</option>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" onclick="applyFilter()">
+      <i class="fas fa-search"></i> 查询
+    </button>
+    <button class="btn" onclick="resetFilter()">
+      <i class="fas fa-rotate-left"></i> 重置
+    </button>
+    <button class="btn" onclick="saveFilter()">
+      <i class="fas fa-bookmark"></i> 保存筛选
+    </button>
+  </div>
+  <div class="filter-tags" id="filterTags"></div>
+</div>
+
+<!-- ===== MAIN CONTENT ===== -->
+<div class="main-content">
+
+  <!-- ===== METRIC CARDS ===== -->
+  <div id="metricCardsArea"></div>
+
+  <!-- ===== DRILL PANEL ===== -->
+  <div id="drillPanel" class="drill-panel empty">
+    <i class="fas fa-chart-line"></i>
+    点击任意指标卡片展开下钻分析
+  </div>
+
+</div>
+
+<!-- ===== DATE SLICE MODAL ===== -->
+<div class="modal-overlay" id="dateSliceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fas fa-calendar-day" style="color:var(--primary)"></i>
+        日期切片快照
+        <span class="date-tag" id="sliceDateTag"></span>
+      </div>
+      <button class="modal-close" onclick="closeSliceModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="section-hint" id="sliceHintBanner" style="display:none;">
+        <i class="fas fa-lightbulb"></i>
+        <span id="sliceHintText"></span>
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab active" onclick="switchSliceTab(this,'snapshot')">📊 数据快照</button>
+        <button class="modal-tab" onclick="switchSliceTab(this,'trend')">📈 趋势对比</button>
+      </div>
+      <div id="sliceSnapshot">
+        <div class="chart-container" id="sliceChart"></div>
+        <div class="slice-grid" id="sliceGrid"></div>
+      </div>
+      <div id="sliceTrend" style="display:none;">
+        <div class="chart-container" id="sliceTrendChart"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================================================
+// 1. 状态 & 常量
+// =====================================================
+const TODAY = '2026-04-17';
+
+const DATE_RANGE = {
+  'today': 1,
+  'yesterday': 1,
+  '7d': 7,
+  '15d': 15,
+  '30d': 30,
+};
+
+// ============ 丰富的 Mock 数据系统 ============
+// 涵盖：多日期异常、城市权重、商家分布、渠道分布、任务类型、状态原因、C端漏斗
+
+// ---------------------------------------------
+// ① 异常日期库（陡增/陡降事件）
+// ---------------------------------------------
+const SPIKE_DATA = {
+  '2026-04-12': {
+    city:     { '广州': 1.84, '深圳': 0.42, '上海': -0.08, '北京': 0.15, '成都': 0.10, '杭州': -0.05 },
+    merchant: { '商家B': 1.42, '商家A': 0.55, '商家C': 0.20, '商家D': -0.12 },
+    status:   { '未打卡': 2.12, '已录用': 0.88, 'C端取消': -0.30, '商家取消': 0.15, '发薪=0': -0.10, '有效完单': 0.45 },
+    taskType: { '团队班': 1.65, '1人班': 0.33, '2人班': 0.58 },
+    channel:  { 'APP': 1.20, '微信小程序': 0.85, 'H5': 0.30, '官网': 0.10, '线下推广': -0.05 },
+  },
+  '2026-04-09': {
+    city:     { '成都': 1.21, '杭州': 0.68, '北京': 0.30, '上海': 0.15 },
+    merchant: { '商家C': 1.05, '商家F': 0.78 },
+    status:   { 'C端取消': 1.88, '已录用': 0.45, '未打卡': 0.22 },
+    taskType: { '2人班': 1.10, '1人班': 0.65 },
+    channel:  { '微信小程序': 1.15, 'APP': 0.70, 'H5': 0.40 },
+  },
+  '2026-04-05': {
+    city:     { '北京': 0.95, '上海': 0.55 },
+    merchant: { '商家A': 0.88, '商家E': 0.72 },
+    status:   { '商家取消': 1.55, '未打卡': 0.80 },
+    taskType: { '团队班': 0.95, '2人班': 0.45 },
+    channel:  { '官网': 1.10, '线下推广': 0.90 },
+  },
+  '2026-04-01': {
+    city:     { '广州': 0.65, '深圳': 0.50, '成都': -0.25 },
+    merchant: {},
+    status:   { '已录用': 1.20, '有效完单': 1.05, 'C端取消': -0.20 },
+    taskType: { '1人班': 0.80, '团队班': 0.30 },
+    channel:  { 'APP': 0.90, '微信小程序': 0.75 },
+  },
+  '2026-03-28': {
+    city:     { '杭州': -0.55, '成都': -0.30, '北京': 0.20 },
+    merchant: { '商家D': -0.85, '商家G': -0.60 },
+    status:   { 'C端取消': -0.45, '未打卡': 0.35, '商家取消': 0.20 },
+    taskType: { '团队班': -0.40, '2人班': -0.20 },
+    channel:  { '线下推广': -0.60, 'H5': -0.30, '微信小程序': 0.15 },
+  },
+  '2026-03-22': {
+    city:     { '上海': 1.10, '广州': 0.45 },
+    merchant: { '商家B': 0.92, '商家H': 0.80 },
+    status:   { '有效完单': 1.30, '已录用': 0.70, '发薪=0': -0.15 },
+    taskType: { '2人班': 1.05, '1人班': 0.40, '团队班': 0.25 },
+    channel:  { 'APP': 1.05, '微信小程序': 0.90, '官网': 0.50 },
+  },
+};
+
+// ---------------------------------------------
+// ② 城市基础数据（权重 + 绝对基准值）
+// ---------------------------------------------
+const CITY_DATA = {
+  '北京': { weight: 1.22, gmvBase: 720000, taskBase: 1044, demandBase: 4078, completeBase: 2288, signupBase: 5328, color: '#3b82f6' },
+  '上海': { weight: 1.15, gmvBase: 680000, taskBase: 985,  demandBase: 3841, completeBase: 2159, signupBase: 5023, color: '#f59e0b' },
+  '广州': { weight: 1.00, gmvBase: 596400, taskBase: 856,  demandBase: 3340, completeBase: 1876, signupBase: 4368, color: '#10b981' },
+  '深圳': { weight: 0.92, gmvBase: 548688, taskBase: 787,  demandBase: 3073, completeBase: 1726, signupBase: 4018, color: '#8b5cf6' },
+  '成都': { weight: 0.68, gmvBase: 405552, taskBase: 582,  demandBase: 2271, completeBase: 1276, signupBase: 2970, color: '#ef4444' },
+  '杭州': { weight: 0.85, gmvBase: 506940, taskBase: 728,  demandBase: 2839, completeBase: 1595, signupBase: 3713, color: '#06b6d4' },
+};
+
+// ---------------------------------------------
+// ③ 商家数据（Top12 + 权重）
+// ---------------------------------------------
+const MERCHANT_DATA = [
+  { name: '商家B（连锁餐饮）', weight: 1.85, type: '连锁餐饮' },
+  { name: '商家A（连锁零售）', weight: 1.62, type: '连锁零售' },
+  { name: '商家C（物流仓储）', weight: 1.38, type: '物流仓储' },
+  { name: '商家E（商务会展）', weight: 1.15, type: '商务会展' },
+  { name: '商家F（教育培训）', weight: 1.02, type: '教育培训' },
+  { name: '商家D（商超便利）', weight: 0.88, type: '商超便利' },
+  { name: '商家H（医疗健康）', weight: 0.75, type: '医疗健康' },
+  { name: '商家G（美容美发）', weight: 0.62, type: '美容美发' },
+  { name: '商家J（家政服务）', weight: 0.50, type: '家政服务' },
+  { name: '商家K（活动执行）', weight: 0.42, type: '活动执行' },
+  { name: '商家L（配送快递）', weight: 0.35, type: '配送快递' },
+  { name: '商家M（临时工）',   weight: 0.28, type: '临时工' },
+];
+
+// ---------------------------------------------
+// ④ 任务类型权重
+// ---------------------------------------------
+const TASK_DATA = {
+  '1人班':  { weight: 1.15, avgDuration: 3.5, avgSalary: 85,  color: '#3b82f6' },
+  '2人班':  { weight: 0.92, avgDuration: 5.2, avgSalary: 160, color: '#10b981' },
+  '团队班': { weight: 0.70, avgDuration: 8.0, avgSalary: 380, color: '#f59e0b' },
+};
+
+// ---------------------------------------------
+// ⑤ 渠道来源权重与特征
+// ---------------------------------------------
+const CHANNEL_DATA = [
+  { name: 'APP',           weight: 0.44, avgSession: 12, signRate: 38.5, note: '主力获客渠道' },
+  { name: '微信小程序',     weight: 0.30, avgSession: 8,  signRate: 32.1, note: '社交裂变强' },
+  { name: 'H5',            weight: 0.12, avgSession: 4,  signRate: 25.0, note: '活动落地页' },
+  { name: '官网',           weight: 0.08, avgSession: 6,  signRate: 42.0, note: '精准需求' },
+  { name: '线下推广',       weight: 0.06, avgSession: 3,  signRate: 18.5, note: '地推拉新' },
+];
+
+// ---------------------------------------------
+// ⑥ 订单状态定义与占比基线
+// ---------------------------------------------
+const STATUS_DATA = [
+  { key: '已录用',   baseRatio: 0.38, baseCount: 2900, color: '#3b82f6', reasons: [] },
+  { key: '未打卡',   baseRatio: 0.18, baseCount: 1400, color: '#ef4444', reasons: [
+    { name: 'C端主动放弃',     pct: 42, advice: '优化任务描述，增加薪资竞争力' },
+    { name: '未收到打卡提醒',  pct: 28, advice: '推送系统排查，增加补提醒机制' },
+    { name: '打卡操作失败',    pct: 18, advice: '检查GPS定位稳定性' },
+    { name: '商家未开打卡入口',pct: 8,  advice: '引导商家开启自动打卡' },
+    { name: '其他',           pct: 4,  advice: '人工回访确认原因' },
+  ]},
+  { key: 'C端取消', baseRatio: 0.15, baseCount: 1150, color: '#f59e0b', reasons: [
+    { name: '找到更高薪任务',  pct: 51, advice: '建议提高薪资区间展示优先级' },
+    { name: '距离/通勤太远',  pct: 27, advice: '增加距离筛选和通勤时间展示' },
+    { name: '临时有突发事情',  pct: 14, advice: '优化取消流程，减少临时取消' },
+    { name: '其他',           pct: 8,  advice: '' },
+  ]},
+  { key: '商家取消', baseRatio: 0.12, baseCount: 920, color: '#10b981', reasons: [
+    { name: '需求临时变更',    pct: 48, advice: '建立需求变更预警机制' },
+    { name: '人员已自行找到',  pct: 30, advice: '推进商家与C端直接签约率' },
+    { name: '商家临时关闭',    pct: 15, advice: '增加关店提前通知奖励' },
+    { name: '其他',           pct: 7,  advice: '' },
+  ]},
+  { key: '发薪=0',  baseRatio: 0.08, baseCount: 610, color: '#8b5cf6', reasons: [
+    { name: '薪资核算异常',    pct: 55, advice: '优化结算系统异常告警' },
+    { name: '订单金额争议',    pct: 30, advice: '建立C端-商家双向确认流程' },
+    { name: '其他',           pct: 15, advice: '' },
+  ]},
+  { key: '有效完单', baseRatio: 0.09, baseCount: 690, color: '#06b6d4', reasons: [] },
+];
+
+// ---------------------------------------------
+// ⑦ 指标基准值（全国全量）
+// ---------------------------------------------
+const METRIC_BASES = {
+  task:         { base: 856,  unit: '个',   isRate: false },
+  demand:       { base: 3340, unit: '人次', isRate: false },
+  baomingdemand:{ base: 2180, unit: '个',   isRate: false },
+  cover:        { base: 65.3, unit: '%',    isRate: true  },
+  satisfy:      { base: 74.5, unit: '%',    isRate: true  },
+  complete:     { base: 1876, unit: '单',   isRate: false },
+  completerate: { base: 83.1, unit: '%',    isRate: true  },
+  gmv:          { base: 596400, unit: '元', isRate: false },
+  login:        { base: 12480, unit: '人',  isRate: false },
+  signup:       { base: 4368,  unit: '人',  isRate: false },
+  signrate:     { base: 35.0,  unit: '%',   isRate: true  },
+  hired:        { base: 2912, unit: '人',  isRate: false },
+  hirerate:     { base: 66.6, unit: '%',   isRate: true  },
+  done:         { base: 2186, unit: '人',  isRate: false },
+  donerate:     { base: 75.1, unit: '%',   isRate: true  },
+};
+
+// ---------------------------------------------
+// ⑧ 工具函数
+// ---------------------------------------------
+function rand(min, max) { return Math.random() * (max - min) + min; }
+function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  n = parseFloat(n);
+  if (Math.abs(n) >= 100000000) return (n / 100000000).toFixed(2) + '亿';
+  if (Math.abs(n) >= 10000) return (n / 10000).toFixed(1) + 'w';
+  return n.toLocaleString();
+}
+function fmtRate(v) { return (parseFloat(v) >= 0 ? '+' : '') + parseFloat(v).toFixed(1) + '%'; }
+function randAnomaly() { return Math.random() < 0.18; }
+
+// 获取日期序列
+function getDates(days) {
+  const d = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const dd = new Date('2026-04-17');
+    dd.setDate(dd.getDate() - i);
+    d.push(dd.toISOString().slice(0, 10));
+  }
+  return d;
+}
+
+// 计算单日数值（含节假日/周末/趋势/异常倍数）
+function calcDailyValue(metricKey, date, extraCity, extraTask) {
+  const cfg = METRIC_BASES[metricKey] || { base: 1000, isRate: false };
+  let base = cfg.base;
+  let multiplier = 1;
+
+  // 城市权重
+  if (extraCity && extraCity !== 'all' && CITY_DATA[extraCity]) {
+    multiplier *= CITY_DATA[extraCity].weight;
+  }
+  // 任务类型权重
+  if (extraTask && extraTask !== 'all' && TASK_DATA[extraTask]) {
+    multiplier *= TASK_DATA[extraTask].weight;
+  }
+
+  // 日期切片异常加成
+  const spikeInfo = SPIKE_DATA[date];
+  if (spikeInfo) {
+    let maxDev = 0;
+    // 城市维度
+    if (extraCity && extraCity !== 'all' && spikeInfo.city && spikeInfo.city[extraCity] !== undefined) {
+      multiplier *= (1 + spikeInfo.city[extraCity]);
+    } else if (!extraCity || extraCity === 'all') {
+      Object.values(spikeInfo.city || {}).forEach(v => { if (Math.abs(v) > Math.abs(maxDev)) maxDev = v; });
+      multiplier *= (1 + maxDev * rand(0.6, 0.95));
+    }
+  }
+
+  // 周末效应（工作日比周末高 40-60%）
+  const dow = new Date(date).getDay();
+  if (dow === 0 || dow === 6) multiplier *= rand(0.60, 0.75);
+
+  // 月初效应（每月1-3日需求冲量）
+  const dayOfMonth = new Date(date).getDate();
+  if (dayOfMonth <= 3) multiplier *= rand(1.10, 1.25);
+
+  // 月末效应（25-30日完成结算高峰）
+  if (dayOfMonth >= 25) multiplier *= rand(1.05, 1.15);
+
+  // 轻微上升趋势（每月 +2%）
+  const daysFromStart = (new Date(date) - new Date('2026-03-01')) / 86400000;
+  multiplier *= (1 + daysFromStart * 0.001);
+
+  const noise = rand(0.92, 1.08);
+  const rawVal = base * multiplier * noise;
+  if (cfg.isRate) {
+    return Math.min(99.9, Math.max(3.0, rawVal));
+  }
+  return Math.round(rawVal);
+}
+
+// 生成多日时间序列
+function genMetricSeries(metricKey, days, city, taskType) {
+  const cfg = METRIC_BASES[metricKey];
+  const isRate = cfg?.isRate || false;
+  const dates = getDates(days);
+
+  return dates.map(d => {
+    const val    = calcDailyValue(metricKey, d, city, taskType);
+    const prev7  = calcDailyValue(metricKey, d, city, taskType);
+    const spikeInfo = SPIKE_DATA[d];
+    const isSpike = !!spikeInfo;
+
+    let yoy = isRate ? rand(-8, 12) : rand(-15, 22);
+    let qoq = isRate ? rand(-5, 5)  : rand(-18, 15);
+
+    // 异常日扩大波动
+    if (isSpike) { yoy = Math.abs(yoy) + rand(5, 20); qoq = Math.abs(qoq) + rand(5, 15); }
+
+    return { date: d, value: val, prev7d: prev7, yoy, qoq, isSpike };
+  });
+}
+
+// 生成当期指标卡数值
+function genCurrentValue(metricKey, city, taskType) {
+  const cfg = METRIC_BASES[metricKey];
+  if (!cfg) return { value: 0, yoy: 0, qoq: 0, anomaly: false };
+  const isRate = cfg.isRate;
+  const val = calcDailyValue(metricKey, '2026-04-17', city, taskType);
+  const yoy  = isRate ? rand(-6, 8)  : rand(-12, 18);
+  const qoq  = isRate ? rand(-4, 4)  : rand(-15, 12);
+  return { value: val, yoy, qoq, anomaly: randAnomaly() };
+}
+
+// 生成城市维度分布数据
+function genCityData(metricKey, date) {
+  const base = METRIC_BASES[metricKey]?.base || 500;
+  const spikeInfo = SPIKE_DATA[date];
+  const spikeCities = spikeInfo?.city || {};
+
+  return Object.entries(CITY_DATA).map(([city, info]) => {
+    const dev = spikeCities[city] !== undefined ? spikeCities[city] : rand(-0.12, 0.12);
+    const baseVal = Math.round(base * info.weight * rand(0.88, 1.12));
+    const val = Math.round(baseVal * (1 + dev));
+    const avg7d = Math.round(baseVal * rand(0.95, 1.05));
+    return {
+      name: city, value: val, avg7d,
+      deviation: parseFloat(((val - avg7d) / avg7d).toFixed(3)),
+      isAnomaly: Math.abs(dev) >= 0.3,
+      gmv: Math.round(info.gmvBase * rand(0.9, 1.1)),
+      taskCount: Math.round(info.taskBase * rand(0.9, 1.1)),
+      yoy: fmtRate(rand(-15, 20)),
+      qoq: fmtRate(rand(-12, 15)),
+      color: info.color,
+    };
+  }).sort((a, b) => b.value - a.value);
+}
+
+// 生成商家维度分布数据
+function genMerchantData(metricKey, date) {
+  const base = (METRIC_BASES[metricKey]?.base || 500) * 4;
+  const spikeInfo = SPIKE_DATA[date];
+  const spikeMerchants = spikeInfo?.merchant || {};
+
+  return MERCHANT_DATA.map(m => {
+    const dev = spikeMerchants[m.name.split('（')[0]] !== undefined
+      ? spikeMerchants[m.name.split('（')[0]]
+      : rand(-0.15, 0.15);
+    const val = Math.round(base * m.weight * rand(0.85, 1.15) * (1 + dev));
+    return {
+      name: m.name, type: m.type, value: val,
+      deviation: dev, isAnomaly: Math.abs(dev) >= 0.3,
+      yoy: fmtRate(rand(-18, 25)),
+    };
+  }).sort((a, b) => b.value - a.value);
+}
+
+// 生成订单状态分布数据
+function genStatusData(metricKey, date) {
+  const spikeInfo = SPIKE_DATA[date];
+  const spikeStatus = spikeInfo?.status || {};
+
+  // 先计算带偏差的总和，然后归一
+  const rawVals = STATUS_DATA.map(s => {
+    const dev = spikeStatus[s.key] !== undefined ? spikeStatus[s.key] : rand(-0.20, 0.20);
+    return { ...s, dev, rawVal: Math.round(s.baseCount * (1 + dev) * rand(0.92, 1.08)) };
+  });
+  const total = rawVals.reduce((s, r) => s + r.rawVal, 0);
+
+  return rawVals.map(s => ({
+    key: s.key, value: s.rawVal,
+    pct: ((s.rawVal / total) * 100).toFixed(1),
+    deviation: s.dev,
+    isAnomaly: Math.abs(s.dev) >= 0.3,
+    reasons: s.reasons,
+    color: s.color,
+  }));
+}
+
+// 生成任务类型分布数据
+function genTaskTypeData(metricKey, date) {
+  const spikeInfo = SPIKE_DATA[date];
+  const spikeTasks = spikeInfo?.taskType || {};
+
+  const rawVals = Object.entries(TASK_DATA).map(([name, info]) => {
+    const dev = spikeTasks[name] !== undefined ? spikeTasks[name] : rand(-0.18, 0.18);
+    return { name, ...info, dev, rawVal: Math.round((METRIC_BASES[metricKey]?.base || 2000) * info.weight * (1 + dev) * rand(0.90, 1.10)) };
+  });
+  const total = rawVals.reduce((s, r) => s + r.rawVal, 0);
+
+  return rawVals.map(r => ({
+    name: r.name, value: r.rawVal, avgSalary: r.avgSalary,
+    avgDuration: r.avgDuration, pct: ((r.rawVal / total) * 100).toFixed(1),
+    deviation: r.dev, isAnomaly: Math.abs(r.dev) >= 0.3, color: r.color,
+    yoy: fmtRate(rand(-12, 18)), qoq: fmtRate(rand(-10, 15)),
+  }));
+}
+
+// 生成渠道分布数据
+function genChannelData(metricKey, date) {
+  const spikeInfo = SPIKE_DATA[date];
+  const spikeChannels = spikeInfo?.channel || {};
+  const base = (METRIC_BASES[metricKey]?.base || 3000) * 2;
+
+  return CHANNEL_DATA.map(c => {
+    const dev = spikeChannels[c.name] !== undefined ? spikeChannels[c.name] : rand(-0.10, 0.10);
+    const val = Math.round(base * c.weight * (1 + dev) * rand(0.92, 1.08));
+    return {
+      name: c.name, value: val, pct: ((val / (base)) * 100 * c.weight).toFixed(1),
+      avgSession: c.avgSession, signRate: c.signRate,
+      isAnomaly: Math.abs(dev) >= 0.3,
+    };
+  }).sort((a, b) => b.value - a.value);
+}
+
+// 生成C端人群漏斗数据（更丰富的维度）
+function genCFunnel() {
+  const newC = [
+    { stage: '打开APP',     value: 4820, rate: 100,   color: '#3b82f6' },
+    { stage: '浏览任务',     value: 3615, rate: 75.0,  color: '#6366f1' },
+    { stage: '报名任务',     value: 1855, rate: 38.5,  color: '#8b5cf6' },
+    { stage: '等待录用',     value: 1240, rate: 25.7,  color: '#a855f7' },
+    { stage: '被录用',       value:  740, rate: 15.4,  color: '#c084fc' },
+    { stage: '完成打卡',     value:  592, rate: 12.3,  color: '#10b981' },
+    { stage: '有效完单',     value:  384, rate:  8.0,  color: '#059669' },
+  ];
+  const oldC = [
+    { stage: '打开APP',     value: 12480, rate: 100,  color: '#3b82f6' },
+    { stage: '浏览任务',     value:10233, rate: 82.0,  color: '#6366f1' },
+    { stage: '报名任务',     value: 4368, rate: 35.0,  color: '#8b5cf6' },
+    { stage: '等待录用',     value: 2912, rate: 23.3,  color: '#a855f7' },
+    { stage: '被录用',       value: 1938, rate: 15.5,  color: '#c084fc' },
+    { stage: '完成打卡',     value: 2186, rate: 17.5,  color: '#10b981' },
+    { stage: '有效完单',     value: 1456, rate: 11.7,  color: '#059669' },
+  ];
+  return { newC, oldC };
+}
+
+// 生成日期切片四维度快照数据（完整版）
+function genSliceSnapshot(date) {
+  const spikeInfo = SPIKE_DATA[date] || {};
+  const cityDevs   = { ...{ '北京': 0.15, '上海': 0.12, '广州': 0.10, '深圳': 0.08, '成都': 0.05, '杭州': 0.03 }, ...spikeInfo.city };
+  const merchDevs  = { ...{ '商家A': 0.12, '商家B': 0.10, '商家C': 0.08, '商家D': 0.05 }, ...spikeInfo.merchant };
+  const statusDevs = { ...{ '已录用': 0.10, '未打卡': 0.08, 'C端取消': 0.05, '商家取消': 0.03 }, ...spikeInfo.status };
+  const taskDevs   = { ...{ '1人班': 0.08, '2人班': 0.06, '团队班': 0.04 }, ...spikeInfo.taskType };
+
+  return {
+    city:    Object.entries(cityDevs).map(([name, dev]) => ({ name, deviation: dev, isAnomaly: Math.abs(dev) >= 0.3, value: Math.round(randInt(300, 3000) * (1 + dev)) })),
+    merchant: Object.entries(merchDevs).map(([name, dev]) => ({ name, deviation: dev, isAnomaly: Math.abs(dev) >= 0.3, value: Math.round(randInt(200, 2500) * (1 + dev)) })),
+    status:  Object.entries(statusDevs).map(([name, dev]) => ({ name, deviation: dev, isAnomaly: Math.abs(dev) >= 0.3, value: Math.round(randInt(100, 1200) * (1 + dev)) })),
+    taskType:Object.entries(taskDevs).map(([name, dev]) => ({ name, deviation: dev, isAnomaly: Math.abs(dev) >= 0.3, value: Math.round(randInt(200, 1500) * (1 + dev)) })),
+  };
+}
+
+// 全局状态
+const state = {
+  selectedMetric: null,
+  selectedCaliber: null,
+  drillTab: 'trend',
+  dateRange: '7d',
+  dateFrom: null,
+  dateTo: null,
+  city: 'all',
+  taskType: 'all',
+  channel: 'all',
+  chartType: 'bar',
+  compareEnabled: false,
+  sliceDate: null,
+};
+
+// 指标定义
+const METRICS = {
+  gongri: [
+    { key: 'task',        name: '任务总数',              unit: '个',   cal: 'gongri' },
+    { key: 'demand',      name: '需求总人次（实际）',      unit: '人次', cal: 'gongri' },
+    { key: 'baomingdemand', name: '需求报名覆盖数（实际）', unit: '个',  cal: 'gongri' },
+    { key: 'cover',       name: '需求报名覆盖率（实际）',   unit: '%',   cal: 'gongri' },
+    { key: 'satisfy',     name: '需求满足率',            unit: '%',   cal: 'gongri' },
+    { key: 'complete',    name: '有效完单量',             unit: '单',   cal: 'gongri' },
+    { key: 'completerate',name: '完单率',                unit: '%',   cal: 'gongri' },
+    { key: 'gmv',         name: 'GMV',                  unit: '元',   cal: 'gongri' },
+  ],
+  chuangri: [
+    { key: 'login',    name: '登录C数（去重）',   unit: '人', cal: 'chuangri' },
+    { key: 'signup',   name: '报名C数（去重）',   unit: '人', cal: 'chuangri' },
+    { key: 'signrate', name: '报名转化率',        unit: '%',  cal: 'chuangri' },
+    { key: 'hired',    name: '录用C数（去重）',   unit: '人', cal: 'chuangri' },
+    { key: 'hirerate', name: '录用转化率',        unit: '%',  cal: 'chuangri' },
+    { key: 'done',     name: '完单C数（去重）',   unit: '人', cal: 'chuangri' },
+    { key: 'donerate', name: '完单转化率',        unit: '%',  cal: 'chuangri' },
+  ]
+};
+
+// =====================================================
+// 4. 工具函数
+// =====================================================
+function showToast(msg, icon = 'fa-check') {
+  const t = document.getElementById('toast');
+  t.innerHTML = `<i class="fas ${icon}" style="font-size:14px"></i> ${msg}`;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function getDays() {
+  const range = state.dateRange;
+  if (range === 'custom') {
+    if (!state.dateFrom || !state.dateTo) return 7;
+    return Math.max(1, Math.round((new Date(state.dateTo) - new Date(state.dateFrom)) / 86400000) + 1);
+  }
+  return DATE_RANGE[range] || 7;
+}
+
+function getLabelText() {
+  const map = { today: '今日', yesterday: '昨日', '7d': '近7日', '15d': '近15日', '30d': '近30日', custom: '自定义' };
+  let label = map[state.dateRange] || state.dateRange;
+  if (state.dateRange === 'custom' && state.dateFrom && state.dateTo) {
+    label = `${state.dateFrom} ~ ${state.dateTo}`;
+  }
+  return label;
+}
+
+function renderFilterTags() {
+  const tags = [];
+  const label = getLabelText();
+  if (label !== '近7日') tags.push({ label, type: 'time' });
+  if (state.city !== 'all') tags.push({ label: state.city, type: 'city' });
+  if (state.taskType !== 'all') tags.push({ label: state.taskType, type: 'task' });
+  if (state.channel !== 'all') tags.push({ label: state.channel, type: 'channel' });
+
+  const el = document.getElementById('filterTags');
+  el.innerHTML = tags.map(t =>
+    `<span class="filter-tag" onclick="removeTag('${t.type}')">${t.label} <span class="tag-remove">×</span></span>`
+  ).join('');
+}
+
+function removeTag(type) {
+  if (type === 'time') { document.getElementById('f-time').value = '7d'; onFilterChange(); }
+  else if (type === 'city') document.getElementById('f-city').value = 'all';
+  else if (type === 'task') document.getElementById('f-task-type').value = 'all';
+  else if (type === 'channel') document.getElementById('f-channel').value = 'all';
+  applyFilter();
+}
+
+// =====================================================
+// 5. 渲染指标卡
+// =====================================================
+function renderMetricCards() {
+  const area = document.getElementById('metricCardsArea');
+  let html = '';
+
+  // 用工日分组
+  html += `<div class="metric-section-title"><i class="fas fa-box-open icon" style="color:#f59e0b"></i> 用工日口径 <span class="tag">6 项</span></div>`;
+  html += `<div class="metric-grid">`;
+  METRICS.gongri.forEach(m => {
+    const data = genCurrentValue(m.key, state.city, state.taskType);
+    const isSelected = state.selectedMetric?.key === m.key;
+    html += renderCard(m, data, isSelected);
+  });
+  html += `</div>`;
+
+  // 创建日分组
+  html += `<div class="metric-section-title"><i class="fas fa-user icon" style="color:#3b82f6"></i> 创建日口径 <span class="tag">7 项</span></div>`;
+  html += `<div class="metric-grid">`;
+  METRICS.chuangri.forEach(m => {
+    const data = genCurrentValue(m.key, state.city, state.taskType);
+    const isSelected = state.selectedMetric?.key === m.key;
+    html += renderCard(m, data, isSelected);
+  });
+  html += `</div>`;
+
+  area.innerHTML = html;
+}
+
+function renderCard(m, data, selected) {
+  const up = data.yoy >= 0;
+  return `
+  <div class="metric-card ${selected ? 'selected' : ''}" onclick="selectCard('${m.key}')" id="card-${m.key}">
+    <div class="metric-header">
+      <span class="metric-name">${m.name}</span>
+      ${data.anomaly ? '<span class="metric-anomaly" style="color:var(--danger)">⚠️</span>' : ''}
+    </div>
+    <div class="metric-value">${fmt(data.value)}<span class="unit">${m.unit}</span></div>
+    <div class="metric-footer">
+      <span class="metric-change ${up ? 'up' : 'down'}">同比 ${fmtRate(data.yoy)}</span>
+      <span class="metric-change ${data.qoq >= 0 ? 'up' : 'down'}">环比 ${fmtRate(data.qoq)}</span>
+    </div>
+    <span class="metric-drill-btn"><i class="fas fa-arrow-down"></i> 展开下钻</span>
+  </div>`;
+}
+
+// =====================================================
+// 6. 下钻面板
+// =====================================================
+function selectCard(key) {
+  const allMetrics = [...METRICS.gongri, ...METRICS.chuangri];
+  const metric = allMetrics.find(m => m.key === key);
+  if (!metric) return;
+
+  if (state.selectedMetric?.key === key) {
+    state.selectedMetric = null;
+  } else {
+    state.selectedMetric = metric;
+    state.selectedCaliber = metric.cal;
+    state.drillTab = 'trend';
+  }
+
+  renderMetricCards();
+  renderDrillPanel();
+}
+
+function renderDrillPanel() {
+  const panel = document.getElementById('drillPanel');
+
+  if (!state.selectedMetric) {
+    panel.className = 'drill-panel empty';
+    panel.innerHTML = '<i class="fas fa-chart-line"></i>点击任意指标卡片展开下钻分析';
+    return;
+  }
+
+  const m = state.selectedMetric;
+  const caliberTag = m.cal === 'gongri'
+    ? '<span class="caliber-tag caliber-gongri">用工日</span>'
+    : '<span class="caliber-tag caliber-chuangri">创建日</span>';
+
+  const tabs = [
+    { key: 'trend',    label: '趋势',    icon: 'fa-chart-line' },
+    { key: 'city',     label: '城市',    icon: 'fa-city' },
+    { key: 'status',   label: '订单状态',icon: 'fa-list-check' },
+    { key: 'tasktype', label: '任务类型', icon: 'fa-briefcase' },
+    { key: 'cuser',    label: 'C端人群',  icon: 'fa-users' },
+  ];
+
+  panel.className = 'drill-panel';
+  panel.innerHTML = `
+    <div class="drill-panel-header">
+      <div class="drill-metric-label">
+        <i class="fas fa-chart-bar" style="color:var(--primary)"></i>
+        ${m.name} ${caliberTag}
+      </div>
+      <div class="drill-header-controls">
+        <div class="drill-ctrl">
+          <span>口径</span>
+          <select id="drill-caliber" onchange="onCaliberChange()">
+            <option value="both" ${state.selectedCaliber === 'both' ? 'selected' : ''}>双口径</option>
+            <option value="gongri" ${state.selectedCaliber === 'gongri' ? 'selected' : ''}>用工日</option>
+            <option value="chuangri" ${state.selectedCaliber === 'chuangri' ? 'selected' : ''}>创建日</option>
+          </select>
+        </div>
+        <div class="drill-ctrl">
+          <span>对比</span>
+          <label class="toggle-switch">
+            <input type="checkbox" ${state.compareEnabled ? 'checked' : ''} onchange="onCompareToggle(this)">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="drill-tabs">
+      ${tabs.map(t => `
+        <div class="drill-tab ${state.drillTab === t.key ? 'active' : ''}" onclick="switchDrillTab('${t.key}')" id="tab-${t.key}">
+          <i class="fas ${t.icon}"></i> ${t.label}
+        </div>
+      `).join('')}
+    </div>
+    <div class="drill-body" id="drillBody"></div>
+  `;
+
+  renderDrillBody();
+}
+
+function switchDrillTab(key) {
+  state.drillTab = key;
+  document.querySelectorAll('.drill-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById(`tab-${key}`)?.classList.add('active');
+  renderDrillBody();
+}
+
+function onCaliberChange() {
+  state.selectedCaliber = document.getElementById('drill-caliber').value;
+  renderDrillBody();
+}
+
+function onCompareToggle(el) {
+  state.compareEnabled = el.checked;
+  renderDrillBody();
+}
+
+function renderDrillBody() {
+  const body = document.getElementById('drillBody');
+  if (!body) return;
+  const f = { metric: state.selectedMetric, caliber: state.selectedCaliber, compare: state.compareEnabled, days: getDays() };
+
+  switch (state.drillTab) {
+    case 'trend':    renderTrendTab(body, f); break;
+    case 'city':     renderCityTab(body, f); break;
+    case 'status':   renderStatusTab(body, f); break;
+    case 'tasktype': renderTaskTypeTab(body, f); break;
+    case 'cuser':    renderCUserTab(body, f); break;
+  }
+}
+
+// =====================================================
+// 6.1 趋势 Tab
+// =====================================================
+function renderTrendTab(body, f) {
+  const days = f.days;
+  const dates = getDates(days);
+  const showBoth = f.caliber === 'both' || !f.caliber;
+
+  let gongriSeries = [], chuangriSeries = [];
+  const allMetrics = [...METRICS.gongri, ...METRICS.chuangri];
+
+  if (f.metric.cal === 'gongri' || showBoth) {
+    const m = allMetrics.find(m => m.key === f.metric.key) || allMetrics[0];
+    gongriSeries = genMetricSeries(m.key, days, state.city, state.taskType);
+  }
+  if (f.metric.cal === 'chuangri' || showBoth) {
+    // 与用工日口径用同一指标，方便横向对比
+    const m = allMetrics.find(m => m.key === f.metric.key) || allMetrics[0];
+    chuangriSeries = genMetricSeries(m.key, days, state.city, state.taskType);
+  }
+
+  // 渲染图表容器
+  let chartHtml = `<div class="section-hint"><i class="fas fa-lightbulb"></i> 点击折线数据点，可打开该日期的多维切片快照</div>`;
+  chartHtml += `<div id="trendChart" class="chart-container"></div>`;
+  body.innerHTML = chartHtml;
+
+  // 构建 series 数据（用纯数值数组，附加信息存 extra，避免 SVG 渲染器解析对象失败）
+  const series = [];
+  if (gongriSeries.length) {
+    series.push({
+      name: '用工日口径', type: 'line', smooth: true,
+      data: gongriSeries.map(d => d.value),
+      // 用 encode 配合 extra 传递日期等信息（tooltip/click 均可访问）
+      extraData: gongriSeries.map(d => ({ date: d.date, yoy: d.yoy, qoq: d.qoq, isSpike: d.isSpike })),
+      markLine: { silent: true, symbol: 'none', lineStyle: { color: '#ef4444', type: 'dashed', width: 1.5 },
+        data: [{ type: 'average', name: '均值' }] },
+      markPoint: { symbol: 'pin', symbolSize: 30,
+        data: gongriSeries
+          .map((d, i) => ({ ...d, _idx: i }))
+          .filter(d => d.isSpike)
+          .map(d => ({ coord: [d._idx, d.value], value: '陡增' })),
+        label: { color: '#fff', fontSize: 10 } },
+      itemStyle: { color: '#f59e0b' },
+      lineStyle: { width: 2.5 },
+    });
+  }
+  if (chuangriSeries.length) {
+    series.push({
+      name: '创建日口径', type: 'line', smooth: true,
+      data: chuangriSeries.map(d => d.value),
+      extraData: chuangriSeries.map(d => ({ date: d.date, yoy: d.yoy, qoq: d.qoq, isSpike: d.isSpike })),
+      itemStyle: { color: '#3b82f6' },
+      lineStyle: { width: 2.5 },
+    });
+  }
+
+  const option = {
+    tooltip: { trigger: 'axis', formatter: p => {
+      if (!p || !p.length) return '';
+      // 从 extraData 取日期（与 series index 对应）
+      const s0extra = p[0].series.extraData || [];
+      const date = s0extra[p[0].dataIndex] ? s0extra[p[0].dataIndex].date : dates[p[0].dataIndex];
+      let tip = `<b>${date}</b><br/>`;
+      p.forEach(s => {
+        const extra = (s.series.extraData || [])[s.dataIndex] || {};
+        tip += `${s.marker} ${s.seriesName}: <b>${fmt(s.value)}</b><br/>`;
+      });
+      return tip;
+    }},
+    legend: { data: series.map(s => s.name), top: 0 },
+    grid: { top: 40, bottom: 40, left: 60, right: 20 },
+    xAxis: { type: 'category', data: dates, axisLabel: { fontSize: 11 } },
+    yAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+    series,
+  };
+
+  // 渲染明细表（同步执行，不依赖图表）
+  const maxLen = Math.max(gongriSeries.length, chuangriSeries.length);
+  let tableHtml = `
+  <table class="drill-table">
+    <thead><tr><th>日期</th><th>用工日口径</th><th>同比</th><th>环比</th><th>创建日口径</th><th>同比</th><th>操作</th></tr></thead>
+    <tbody>`;
+  for (let i = 0; i < maxLen; i++) {
+    const g = gongriSeries[i];
+    const c = chuangriSeries[i];
+    if (g) {
+      tableHtml += `<tr class="${g.isSpike ? 'anomaly-row' : ''}">
+        <td>${g.date}${g.isSpike ? '<span class="spike-tag"><i class="fas fa-bolt"></i> 陡增</span>' : ''}</td>
+        <td>${fmt(g.value)}</td>
+        <td class="${g.yoy >= 0 ? '' : 'anomaly-val'}">${fmtRate(g.yoy)}</td>
+        <td class="${g.qoq >= 0 ? '' : 'anomaly-val'}">${fmtRate(g.qoq)}</td>
+        <td>${c ? fmt(c.value) : '-'}</td>
+        <td>${c ? fmtRate(c.yoy) : '-'}</td>
+        <td><button class="drill-btn-sm" onclick="openSliceModal('${g.date}')"><i class="fas fa-search"></i> 多维切片</button></td>
+      </tr>`;
+    }
+  }
+  tableHtml += `</tbody></table>`;
+
+  // 延迟初始化 ECharts，确保 DOM 容器尺寸已正确计算
+  setTimeout(() => {
+    const chartDom = document.getElementById('trendChart');
+    if (!chartDom) return;
+    
+    // 确保图表 DOM 在视口内（ECharts 需要元素可见才能正确初始化）
+    chartDom.scrollIntoView({ block: 'center' });
+    
+    // 使用 SVG 渲染器（兼容性更好）
+    const chart = echarts.init(chartDom, null, { renderer: 'svg' });
+    chart.setOption(option);
+    chart.on('click', params => {
+      if (params.componentType === 'series') {
+        // 从 extraData 取日期
+        const extra = (params.series.extraData || [])[params.dataIndex];
+        const date = extra ? extra.date : dates[params.dataIndex];
+        if (date) openSliceModal(date);
+      }
+    });
+    window._trendChart = chart;
+    
+    // 图表初始化完成后，再追加明细表
+    body.innerHTML += tableHtml;
+  }, 50);
+}
+
+// =====================================================
+// 6.2 城市 Tab
+// =====================================================
+function renderCityTab(body, f) {
+  const date = getDates(f.days).slice(-1)[0];
+  const cityData = genCityData(f.metric.key, date);
+  const avgVal = Math.round(cityData.reduce((s, d) => s + d.value, 0) / cityData.length);
+
+  let html = `
+  <div class="chart-toolbar">
+    <div class="drill-ctrl">
+      <span>图表</span>
+      <div class="chart-type-btns">
+        <button class="chart-type-btn ${state.chartType === 'bar' ? 'active' : ''}" onclick="setChartType('bar')">柱状图</button>
+        <button class="chart-type-btn ${state.chartType === 'line' ? 'active' : ''}" onclick="setChartType('line')">折线图</button>
+      </div>
+    </div>
+  </div>
+  <div id="cityChart" class="chart-container"></div>
+  <table class="drill-table">
+    <thead><tr><th>城市</th><th>当期值</th><th>近7日均值</th><th>偏离</th><th>状态</th></tr></thead>
+    <tbody>
+  `;
+  cityData.forEach(d => {
+    const devPct = (d.deviation * 100).toFixed(0);
+    const devClass = d.deviation >= 0 ? 'up' : 'down';
+    html += `<tr class="${d.isAnomaly ? 'anomaly-row' : ''}">
+      <td>${d.name}</td>
+      <td>${fmt(d.value)}</td>
+      <td>${fmt(d.avg7d)}</td>
+      <td class="${devClass === 'up' ? '' : 'anomaly-val'}">${d.deviation >= 0 ? '+' : ''}${devPct}%</td>
+      <td>${d.isAnomaly ? '<span class="spike-tag"><i class="fas fa-bolt"></i> 异常</span>' : '<span class="badge badge-success">正常</span>'}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  body.innerHTML = html;
+
+  const chart = echarts.init(document.getElementById('cityChart'), null, { renderer: 'svg' });
+  const markLineData = f.compare ? [{ type: 'average', name: '全公司均值', lineStyle: { color: '#9ca3af', type: 'dashed' }, label: { formatter: '均值 {c}' } }] : [];
+
+  const option = {
+    tooltip: { trigger: 'axis' },
+    grid: { top: 20, bottom: 40, left: 60, right: 20 },
+    xAxis: { type: 'category', data: cityData.map(d => d.name), axisLabel: { fontSize: 12 } },
+    yAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+    series: [{
+      type: state.chartType,
+      data: cityData.map(d => ({ value: d.value, itemStyle: d.isAnomaly ? { color: '#ef4444' } : { color: '#3b82f6' } })),
+      markLine: { silent: true, symbol: 'none', data: markLineData },
+      barRadius: [4, 4],
+      smooth: true,
+    }]
+  };
+  chart.setOption(option);
+  window._cityChart = chart;
+}
+
+// =====================================================
+// 6.3 订单状态 Tab
+// =====================================================
+function renderStatusTab(body, f) {
+  const date = getDates(f.days).slice(-1)[0];
+  const statusData = genStatusData(f.metric.key, date);
+  const expanded = { name: null };
+
+  const colors = ['#3b82f6','#f59e0b','#10b981','#ef4444','#8b5cf6','#06b6d4'];
+
+  let html = `
+  <div class="chart-toolbar">
+    <div id="statusChart" class="chart-container" style="height:220px"></div>
+  </div>
+  <table class="drill-table">
+    <thead><tr><th>状态</th><th>数量</th><th>占比</th><th>偏离</th><th>同比</th><th>操作</th></tr></thead>
+    <tbody id="statusBody">
+  `;
+  statusData.forEach((d, i) => {
+    const reasonsHtml = d.reasons.map(r => `<tr><td>${r.name}</td><td>${r.pct}%</td></tr>`).join('');
+    html += `<tr class="${d.isAnomaly ? 'anomaly-row' : ''}" id="status-row-${i}">
+      <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${colors[i]};margin-right:6px"></span>${d.name}</td>
+      <td>${fmt(d.value)}</td>
+      <td>${d.pct}%</td>
+      <td>${d.deviation >= 0 ? '<span class="badge badge-danger">+'+(d.deviation*100).toFixed(0)+'%</span>' : '<span class="badge badge-success">'+(d.deviation*100).toFixed(0)+'%</span>'}</td>
+      <td>${fmtRate(rand(-15, 15))}</td>
+      <td><button class="drill-btn-sm" onclick="toggleReason('${i}', '${d.name}')"><i class="fas fa-info-circle"></i> 原因分析</button></td>
+    </tr>
+    <tr id="reason-row-${i}" style="display:none;background:#fafafa;"><td colspan="6" style="padding:12px 12px 12px 36px;">
+      <div style="font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:6px;">📋 ${d.name} 原因分布</div>
+      <table class="drill-table" style="margin-top:4px;"><thead><tr><th>原因</th><th>占比</th></tr></thead><tbody>${reasonsHtml}</tbody></table>
+    </td></tr>`;
+  });
+  html += `</tbody></table>`;
+  body.innerHTML = html;
+
+  // 饼图
+  const chart = echarts.init(document.getElementById('statusChart'), null, { renderer: 'svg' });
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+    legend: { orient: 'vertical', right: 10, top: 'center', textStyle: { fontSize: 12 } },
+    series: [{ type: 'pie', radius: ['35%', '65%'], center: ['35%', '50%'], label: { show: false },
+      data: statusData.map((d, i) => ({ name: d.name, value: d.value, itemStyle: { color: colors[i] } })) }]
+  });
+  window._statusChart = chart;
+
+  // 暴露 toggle 函数
+  window.toggleReason = (idx, name) => {
+    const row = document.getElementById(`reason-row-${idx}`);
+    if (!row) return;
+    const isVisible = row.style.display !== 'none';
+    // 关闭其他
+    statusData.forEach((_, i) => { if (document.getElementById(`reason-row-${i}`)) document.getElementById(`reason-row-${i}`).style.display = 'none'; });
+    row.style.display = isVisible ? 'none' : 'table-row';
+  };
+}
+
+// =====================================================
+// 6.4 任务类型 Tab
+// =====================================================
+function renderTaskTypeTab(body, f) {
+  const date = getDates(f.days).slice(-1)[0];
+  const taskData = genTaskTypeData(f.metric.key, date);
+
+  let html = `
+  <div class="chart-toolbar">
+    <div class="drill-ctrl">
+      <span>图表</span>
+      <div class="chart-type-btns">
+        <button class="chart-type-btn ${state.chartType === 'bar' ? 'active' : ''}" onclick="setChartType('bar')">柱状图</button>
+        <button class="chart-type-btn ${state.chartType === 'line' ? 'active' : ''}" onclick="setChartType('line')">折线图</button>
+      </div>
+    </div>
+  </div>
+  <div id="taskChart" class="chart-container"></div>
+  <table class="drill-table">
+    <thead><tr><th>任务类型</th><th>当期值</th><th>偏离</th><th>环比</th><th>状态</th></tr></thead>
+    <tbody>
+  `;
+  taskData.forEach(d => {
+    const devPct = (d.deviation * 100).toFixed(0);
+    html += `<tr class="${d.isAnomaly ? 'anomaly-row' : ''}">
+      <td>${d.name}</td>
+      <td>${fmt(d.value)}</td>
+      <td>${d.deviation >= 0 ? '<span class="badge badge-danger">+' + devPct + '%</span>' : '<span class="badge badge-success">' + devPct + '%</span>'}</td>
+      <td>${fmtRate(rand(-10, 10))}</td>
+      <td>${d.isAnomaly ? '<span class="spike-tag"><i class="fas fa-bolt"></i> 异常</span>' : '<span class="badge badge-success">正常</span>'}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  body.innerHTML = html;
+
+  const chart = echarts.init(document.getElementById('taskChart'), null, { renderer: 'svg' });
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { top: 20, bottom: 40, left: 60, right: 20 },
+    xAxis: { type: 'category', data: taskData.map(d => d.name), axisLabel: { fontSize: 12 } },
+    yAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+    series: [{
+      type: state.chartType,
+      data: taskData.map(d => ({ value: d.value, itemStyle: d.isAnomaly ? { color: '#ef4444' } : { color: '#10b981' } })),
+      barRadius: [4, 4],
+      smooth: true,
+    }]
+  });
+  window._taskChart = chart;
+}
+
+// =====================================================
+// 6.5 C端人群 Tab
+// =====================================================
+function renderCUserTab(body, f) {
+  const funnel = genCFunnel();
+  const tab = window._cUserTab || 'new';
+
+  let html = `
+  <div class="chart-toolbar">
+    <div class="modal-tabs" style="margin-bottom:12px;">
+      <button class="modal-tab ${tab === 'new' ? 'active' : ''}" onclick="switchCUserTab('new')"><i class="fas fa-star"></i> 新C（≤7天注册）</button>
+      <button class="modal-tab ${tab === 'old' ? 'active' : ''}" onclick="switchCUserTab('old')"><i class="fas fa-history"></i> 老C（>7天）</button>
+    </div>
+    <div id="funnelChart" class="chart-container" style="height:220px;"></div>
+    <div class="section-hint"><i class="fas fa-lightbulb"></i> 漏斗图展示各转化环节用户数及转化率，柱子越高代表用户越多。</div>
+    <table class="drill-table" id="funnelTable">
+      <thead><tr><th>阶段</th><th>用户数</th><th>上一步转化率</th><th>整体转化率</th></tr></thead>
+      <tbody id="funnelBody"></tbody>
+    </table>
+  </div>`;
+  body.innerHTML = html;
+  renderFunnelChart(tab === 'new' ? funnel.newC : funnel.oldC);
+
+  window.switchCUserTab = (t) => { window._cUserTab = t; renderCUserTab(body, f); };
+}
+
+function renderFunnelChart(data) {
+  const chart = echarts.init(document.getElementById('funnelChart'), null, { renderer: 'svg' });
+  chart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c}' },
+    grid: { top: 10, bottom: 10, left: 100, right: 100 },
+    xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false } },
+    yAxis: { type: 'category', data: data.map(d => d.stage), axisLabel: { fontSize: 13, color: '#374151' }, axisLine: { show: false }, axisTick: { show: false } },
+    series: [{
+      type: 'bar', barWidth: 30, radius: [4, 4],
+      data: data.map(d => ({ value: d.value, itemStyle: { color: d.color || '#3b82f6', borderRadius: [0, 4, 4, 0] } })),
+      label: { show: true, position: 'right', formatter: '{c}', fontSize: 12, color: '#374151' },
+    }]
+  });
+  window._funnelChart = chart;
+
+  // 渲染明细表
+  const tbody = document.getElementById('funnelBody');
+  if (tbody) {
+    tbody.innerHTML = data.map((d, i) => `
+      <tr>
+        <td>${d.stage}</td>
+        <td><b>${d.value.toLocaleString()}</b></td>
+        <td>${i === 0 ? '-' : (data[i-1].value > 0 ? (d.value / data[i-1].value * 100).toFixed(1) + '%' : '-')}</td>
+        <td>${d.rate.toFixed(1)}%</td>
+      </tr>`).join('');
+  }
+}
+
+function setChartType(type) {
+  state.chartType = type;
+  renderDrillBody();
+}
+
+// =====================================================
+// 7. 日期切片弹窗
+// =====================================================
+function openSliceModal(date) {
+  state.sliceDate = date;
+  const modal = document.getElementById('dateSliceModal');
+  modal.classList.add('show');
+  document.getElementById('sliceDateTag').textContent = date;
+
+  // 异常提示横幅
+  const spikeInfo = SPIKE_DATA[date];
+  const hintEl = document.getElementById('sliceHintBanner');
+  if (spikeInfo) {
+    hintEl.style.display = 'flex';
+    const parts = [];
+    if (spikeInfo.city) Object.entries(spikeInfo.city).forEach(([k, v]) => parts.push(`🏙 ${k} ${v >= 0 ? '+' : ''}${(v*100).toFixed(0)}%`));
+    if (spikeInfo.merchant) Object.entries(spikeInfo.merchant).forEach(([k, v]) => parts.push(`🏪 ${k} ${v >= 0 ? '+' : ''}${(v*100).toFixed(0)}%`));
+    if (spikeInfo.status) Object.entries(spikeInfo.status).forEach(([k, v]) => parts.push(`📋 ${k} ${v >= 0 ? '+' : ''}${(v*100).toFixed(0)}%`));
+    document.getElementById('sliceHintText').textContent = '发现多维度异常：' + parts.join('  ');
+  } else {
+    hintEl.style.display = 'none';
+  }
+
+  renderSliceSnapshot();
+}
+
+function closeSliceModal() {
+  document.getElementById('dateSliceModal').classList.remove('show');
+}
+
+function switchSliceTab(btn, tab) {
+  document.querySelectorAll('.modal-tabs .modal-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sliceSnapshot').style.display = tab === 'snapshot' ? 'block' : 'none';
+  document.getElementById('sliceTrend').style.display = tab === 'trend' ? 'block' : 'none';
+  if (tab === 'trend') renderSliceTrend();
+}
+
+function renderSliceSnapshot() {
+  const date = state.sliceDate;
+  const snap = genSliceSnapshot(date);
+  const { city, merchant, status, taskType } = snap;
+
+  const renderSlice = (title, icon, items) => `
+    <div class="slice-card">
+      <div class="slice-card-title">${icon} ${title}</div>
+      ${items.map(d => `
+        <div class="slice-item ${d.isAnomaly ? 'anomaly-row' : ''}">
+          <span class="slice-item-name">${d.name}</span>
+          <div class="slice-item-right">
+            <span class="slice-val">${fmt(d.value)}</span>
+            <span class="slice-dev ${d.deviation > 0.05 ? 'pos' : d.deviation < -0.05 ? 'neg' : 'neutral'}">${d.deviation >= 0 ? '+' : ''}${(d.deviation * 100).toFixed(0)}%</span>
+          </div>
+        </div>`).join('')}
+    </div>`;
+
+  document.getElementById('sliceGrid').innerHTML =
+    renderSlice('城市维度', '🏙', city) +
+    renderSlice('商家维度', '🏪', merchant) +
+    renderSlice('订单状态', '📋', status) +
+    renderSlice('任务类型', '📁', taskType);
+
+  // 四维度对比图（用城市维度作为X轴）
+  renderSliceChart(city, merchant, status, taskType);
+}
+
+function renderSliceChart(cities, merchants, statuses, tasks) {
+  const chartDom = document.getElementById('sliceChart');
+  const chart = echarts.init(chartDom, null, { renderer: 'svg' });
+  // 四个维度分别取前 N 条（与城市数量对齐）
+  const n = cities.length;
+  const option = {
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { data: ['城市', '商家', '订单状态', '任务类型'], top: 0, textStyle: { fontSize: 11 } },
+    grid: { top: 35, bottom: 30, left: 50, right: 20 },
+    xAxis: { type: 'category', data: cities.map(d => d.name), axisLabel: { fontSize: 10, rotate: 30 } },
+    yAxis: { type: 'value', axisLabel: { fontSize: 10, formatter: v => (v * 100).toFixed(0) + '%' } },
+    series: [
+      { name: '城市', type: 'bar', data: cities.map(d => ({ value: d.deviation, itemStyle: Math.abs(d.deviation) >= 0.3 ? { color: '#ef4444' } : { color: '#3b82f6' } })) },
+      { name: '商家', type: 'bar', data: cities.map((_, i) => ({ value: merchants[i]?.deviation || 0, itemStyle: Math.abs(merchants[i]?.deviation || 0) >= 0.3 ? { color: '#ef4444' } : { color: '#f59e0b' } })) },
+      { name: '订单状态', type: 'bar', data: cities.map((_, i) => ({ value: statuses[i]?.deviation || 0, itemStyle: Math.abs(statuses[i]?.deviation || 0) >= 0.3 ? { color: '#ef4444' } : { color: '#10b981' } })) },
+      { name: '任务类型', type: 'bar', data: cities.map((_, i) => ({ value: tasks[i]?.deviation || 0, itemStyle: Math.abs(tasks[i]?.deviation || 0) >= 0.3 ? { color: '#ef4444' } : { color: '#8b5cf6' } })) },
+    ]
+  };
+  chart.setOption(option);
+  window._sliceChart = chart;
+}
+
+function renderSliceTrend() {
+  const days = 15;
+  const dates = getDates(days);
+  const chartDom = document.getElementById('sliceTrendChart');
+  const chart = echarts.init(chartDom, null, { renderer: 'svg' });
+  const series = dates.map(d => {
+    const spikeInfo = SPIKE_DATA[d];
+    let val = randInt(800, 3000);
+    if (spikeInfo) val = Math.round(val * (1 + Object.values(spikeInfo.city || {})[0] || 0.5));
+    return val;
+  });
+
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { top: 20, bottom: 40, left: 60, right: 20 },
+    xAxis: { type: 'category', data: dates, axisLabel: { fontSize: 11 } },
+    yAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+    series: [{
+      type: 'line', smooth: true, data: series,
+      markPoint: { data: series.map((v, i) => ({ coord: [i, v], value: dates[i] })).filter(d => SPIKE_DATA[d.value]) },
+      lineStyle: { width: 2.5 },
+      itemStyle: { color: '#3b82f6' },
+      areaStyle: { color: 'rgba(59,130,246,0.1)' },
+    }]
+  });
+  window._sliceTrendChart = chart;
+}
+
+// =====================================================
+// 8. 筛选逻辑
+// =====================================================
+function onFilterChange() {
+  const range = document.getElementById('f-time').value;
+  document.getElementById('f-dateFrom').style.display = range === 'custom' ? 'inline-block' : 'none';
+  document.getElementById('f-dateTo').style.display = range === 'custom' ? 'inline-block' : 'none';
+  if (range !== 'custom') {
+    state.dateRange = range;
+  } else {
+    state.dateRange = 'custom';
+    state.dateFrom = document.getElementById('f-dateFrom').value;
+    state.dateTo = document.getElementById('f-dateTo').value;
+  }
+}
+
+function applyFilter() {
+  state.dateRange = document.getElementById('f-time').value;
+  state.city = document.getElementById('f-city').value;
+  state.taskType = document.getElementById('f-task-type').value;
+  state.channel = document.getElementById('f-channel').value;
+  if (state.dateRange === 'custom') {
+    state.dateFrom = document.getElementById('f-dateFrom').value;
+    state.dateTo = document.getElementById('f-dateTo').value;
+  }
+  renderFilterTags();
+  renderMetricCards();
+  renderDrillPanel();
+  showToast(`🔍 已应用筛选（${getLabelText()}）`, 'fa-search');
+}
+
+function resetFilter() {
+  document.getElementById('f-time').value = '7d';
+  document.getElementById('f-city').value = 'all';
+  document.getElementById('f-task-type').value = 'all';
+  document.getElementById('f-channel').value = 'all';
+  document.getElementById('f-dateFrom').style.display = 'none';
+  document.getElementById('f-dateTo').style.display = 'none';
+  state.dateRange = '7d';
+  state.city = 'all';
+  state.taskType = 'all';
+  state.channel = 'all';
+  renderFilterTags();
+  renderMetricCards();
+  showToast('↺ 筛选条件已重置', 'fa-rotate-left');
+}
+
+function saveFilter() {
+  const key = 'dashboard_saved_filter';
+  const filter = { dateRange: state.dateRange, city: state.city, taskType: state.taskType, channel: state.channel };
+  localStorage.setItem(key, JSON.stringify(filter));
+  showToast('📌 筛选条件已保存', 'fa-bookmark');
+}
+
+// =====================================================
+// 9. 初始化
+// =====================================================
+function init() {
+  // 尝试恢复已保存筛选
+  try {
+    const saved = JSON.parse(localStorage.getItem('dashboard_saved_filter') || '{}');
+    if (saved.dateRange) {
+      document.getElementById('f-time').value = saved.dateRange;
+      state.dateRange = saved.dateRange;
+    }
+    if (saved.city) { document.getElementById('f-city').value = saved.city; state.city = saved.city; }
+    if (saved.taskType) { document.getElementById('f-task-type').value = saved.taskType; state.taskType = saved.taskType; }
+    if (saved.channel) { document.getElementById('f-channel').value = saved.channel; state.channel = saved.channel; }
+  } catch(e) {}
+
+  renderFilterTags();
+  renderMetricCards();
+
+  // ESC 关闭弹窗
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSliceModal(); });
+
+  // 响应式 resize
+  window.addEventListener('resize', () => {
+    if (window._trendChart) window._trendChart.resize();
+    if (window._cityChart) window._cityChart.resize();
+    if (window._statusChart) window._statusChart.resize();
+    if (window._taskChart) window._taskChart.resize();
+    if (window._funnelChart) window._funnelChart.resize();
+    if (window._sliceChart) window._sliceChart.resize();
+    if (window._sliceTrendChart) window._sliceTrendChart.resize();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
